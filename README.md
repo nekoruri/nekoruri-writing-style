@@ -23,13 +23,18 @@ nekoruri（同人サークル「めもおきば」）の日本語執筆・表現
 nekoruri-writing-style/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                             # 単体テスト・ルール自己検証のCI
+│       ├── ci.yml                             # 単体テスト・ルール自己検証のCI
+│       └── release.yml                        # タグのpushでGitHub Releaseを公開
+├── CHANGELOG.md                               # 版ごとの更新履歴
 ├── LICENSE                                    # MIT License
 ├── README.md
 ├── skills.sh.json                             # npx skills 探索設定
 ├── docs/
 │   └── adr/
-│       └── 0001-portable-writing-style-skill.md
+│       ├── 0001-portable-writing-style-skill.md
+│       └── 0002-release-versioning.md
+├── scripts/
+│   └── build_release.py                       # 配布用ZIPとリリースノートの生成
 ├── skills/
 │   └── nekoruri-writing-style/
 │       ├── SKILL.md                           # スキル本体（優先順位・鉄則・作業手順）
@@ -42,6 +47,7 @@ nekoruri-writing-style/
 │           ├── style_tool.py                  # 非強制の候補・表記・前後差分検査CLI（Python 3.12+ 標準ライブラリ）
 │           └── rules.json                     # hit/ok セルフテスト例付きルール辞書（28ルール）
 └── tests/
+    ├── test_release.py                        # ZIPの内容と展開後の動作、更新履歴の検証
     └── test_writing_style_skill.py            # 単体・プロファイル切替・差分・独立コピー動作テスト
 ```
 
@@ -53,6 +59,15 @@ npx skills add nekoruri/nekoruri-writing-style \
   --skill nekoruri-writing-style \
   -a codex -a claude-code -a grok -a antigravity
 ```
+
+書籍の執筆中など、推敲の判断基準を揃えておきたい場合はタグで版を指定します。たとえば初回の `v0.1.0` を使う場合は、次のように指定します。
+
+```sh
+npx skills add nekoruri/nekoruri-writing-style@v0.1.0 \
+  --skill nekoruri-writing-style -a codex
+```
+
+手動で導入する場合は、[GitHub Releases](https://github.com/nekoruri/nekoruri-writing-style/releases) から `nekoruri-writing-style-vX.Y.Z.zip` をダウンロードし、展開した `nekoruri-writing-style/` ディレクトリをエージェントのスキル置き場にコピーします。
 
 実例コーパス（`twitter-writing-corpus` の `nekoruri-write-with-corpus`）とは疎結合になっています。DBがない環境でも本スキル単体で完結し、`NEKORURI_WRITING_CORPUS_DB` がある環境では過去原稿の文体見本も併用できます。
 
@@ -93,6 +108,31 @@ python3 -m unittest discover -s tests -v
 python3 skills/nekoruri-writing-style/scripts/style_tool.py self-test
 ```
 
+## リリース手順
+
+1. [バージョンの決め方](docs/adr/0002-release-versioning.md)に従い、[更新履歴](CHANGELOG.md)の先頭に `## vX.Y.Z` という見出しとリリース本文を追加します。見出しにはタグ名だけを書きます。
+2. PRで変更を確認し、CIが通ったら `main` にマージします。
+3. 作業ツリーがクリーンな状態で、次の例の `tag` を公開する版に合わせます。対象コミット、生成したZIP、`dist/release-notes.md` を確認します。
+
+```sh
+tag=v0.1.0
+git switch main
+git pull --ff-only origin main
+git log -1 --oneline
+python3 scripts/build_release.py "$tag"
+```
+
+4. 確認したコミットに注釈付きタグを打ち、そのタグだけをpushします。
+
+```sh
+git tag -a "$tag" -m "Release $tag" HEAD
+git push origin "refs/tags/$tag"
+```
+
+[Releaseワークフロー](https://github.com/nekoruri/nekoruri-writing-style/actions/workflows/release.yml)はCIを再実行し、タグの対象が `main` の履歴に含まれることを確認します。ZIPを一時ディレクトリに展開してCLIの自己検証に成功すると、更新履歴の該当箇所を本文にしてZIP付きのGitHub Releaseを公開します。
+
+一時的な障害で公開前に止まった場合は、同じワークフローを再実行します。内容を修正するときは公開済みのタグを付け替えず、新しい版を作成してください。
+
 ## 参考・謝辞（References / Acknowledgements）
 
 本スキルの設計および観点の整理にあたり、自身の書籍執筆で培った基準に加え、以下の公開スキル・記事から多くの着想を得ました。コード・ルール辞書・本文はいずれも独自に実装・記述していますが、公開してくださった各著者に感謝します。
@@ -106,6 +146,7 @@ python3 skills/nekoruri-writing-style/scripts/style_tool.py self-test
 ## 関連文書
 
 - [ADR 0001: 書籍執筆で確立した文体基準を3層優先順位と媒体別プロファイルを持つポータブル表現調整スキルへ切り出す](docs/adr/0001-portable-writing-style-skill.md)
+- [ADR 0002 スキルの配布単位とバージョン管理](docs/adr/0002-release-versioning.md)
 
 ## ライセンス
 
