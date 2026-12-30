@@ -1,0 +1,523 @@
+{
+  "schema_version": 1,
+  "profiles": ["book", "article", "announce", "reference"],
+  "layers": {
+    "layer1": "第1層: 日本語の正しさ・意味保全",
+    "layer2": "第2層: 想定読み手への読みやすさ",
+    "layer3": "第3層: nekoruri／めもおきばの表現文体",
+    "notation": "表記ベースライン",
+    "media": "媒体プロファイル"
+  },
+  "rules": [
+    {
+      "id": "l1-verbose-can",
+      "title": "回りくどい可能表現（「〜することができます」）",
+      "layer": "layer1",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "footnote"],
+      "pattern": "[うくぐすつぬぶむる]ことができ(?:ます|る|た|ました)|[うくぐすつぬぶむる]ことが可能(?:です|とな|にな|であ)",
+      "allow_phrases": [],
+      "question": "「〜できます」「〜られます」と簡潔に書けますか。",
+      "hits": [
+        "この設定により再試行を止めることができます。",
+        "別のリージョンから復元することが可能です。"
+      ],
+      "oks": [
+        "この設定で再試行を止められます。",
+        "別のリージョンから復元できます。",
+        "同じことができます。"
+      ]
+    },
+    {
+      "id": "l1-calque-metaphor",
+      "title": "翻訳調の直訳比喩・情緒的な無生物擬人化",
+      "layer": "layer1",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "footnote"],
+      "pattern": "問いは開かれて|開かれた問い|表(?:へ|に)開き|具体(?:へ|に)降り|(?:データ|コード|ログ|数字|結果)が語(?:る|り|っ)|静かに(?:壊れ|失敗|落ち|止ま)|端のケース|真実の源",
+      "allow_phrases": [],
+      "question": "英語慣用句の直訳や無生物主語の擬人化になっていませんか。実際に起きている技術的処理と主体で書けますか。",
+      "hits": [
+        "この問いは開かれています。",
+        "比較した結果を表へ開きます。",
+        "ワーカーが静かに壊れます。"
+      ],
+      "oks": [
+        "この仕様はまだ決まっていません。",
+        "比較した結果を表にします。",
+        "ワーカーがエラーを返さずに異常終了します。"
+      ]
+    },
+    {
+      "id": "l1-renyo-wago",
+      "title": "不自然な連用形和語名詞・造語（「確かめ」「多くの学び」等）",
+      "layer": "layer1",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "footnote"],
+      "pattern": "(?:設定|動作|土|内容|数値|状態|入力|出力)の(?:確かめ|直し)|(?:多く|たくさん|いくつも|大きな|この)の?学び",
+      "allow_phrases": [],
+      "question": "普段使う二字漢語（確認、修正）や、何が分かったかの具体的な動詞文で書けますか。",
+      "hits": [
+        "デプロイ前に設定の確かめが必要です。",
+        "今回の検証では多くの学びがありました。"
+      ],
+      "oks": [
+        "デプロイ前に設定を確認します。",
+        "今回の検証で、キャッシュ周期が失効伝播を遅らせると分かりました。"
+      ]
+    },
+    {
+      "id": "l1-broad-claim",
+      "title": "裏づけの要る横断語（「広く使われている」「主流になった」等）",
+      "layer": "layer1",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "footnote"],
+      "pattern": "広く使われてい(?:ます|る)|主流にな(?:った|りました|ってい)|標準的(?:な手法|となって|にな)",
+      "allow_phrases": [],
+      "question": "一次資料がその範囲まで裏づけていますか。「公開されている」「この構成を組める」など資料が支える範囲に留められますか。",
+      "hits": [
+        "この方式は業界で主流になりました。"
+      ],
+      "oks": [
+        "この方式は各社の公式ドキュメントで手順が公開されています。"
+      ]
+    },
+    {
+      "id": "l2-doc-narration",
+      "title": "文書進行の実況・議題表（「本節では〜見ていきます」等）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "(?:本章|本節|本稿|この記事|この節|ここ)では[^。\\n]{1,45}(?:見ていき|見ていく|解説し|探求し|紹介していき)|ここまで(?:で|の話)|見ていきましょう|見てきました|先に取り出しておき|定義はここだけです|さて、本題",
+      "allow_phrases": [],
+      "question": "【話題テスト】その文が更新するのは対象世界の状況ですか、文書の進行実況ですか。削るか対象の問いへ書き換えられますか。",
+      "hits": [
+        "本節ではキャッシュの仕組みについて見ていきます。",
+        "さて、本題に入ります。"
+      ],
+      "oks": [
+        "キャッシュの有効期限を縮めても、失効が即座に届くとは限りません。"
+      ]
+    },
+    {
+      "id": "l2-posture-front",
+      "title": "姿勢だけの宣言（「正面から扱う」等）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "正面から(?:扱|向き合|回収|見|書|立|捉)",
+      "allow_phrases": [],
+      "question": "姿勢の宣言になっていませんか。「正面から」を外して、何をどう分解・検証するかを直接書けますか。",
+      "hits": [
+        "ここでは再試行の重複問題を正面から扱います。"
+      ],
+      "oks": [
+        "ここでは再試行が重複を生む条件を3つに分けます。"
+      ]
+    },
+    {
+      "id": "l2-claim-preview",
+      "title": "主張の予告・分裂文（「重要なのは〜」「ポイントは〜」）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "(?:重要な|大切な|肝心な|厄介な)のは[、]?|(?<![ァ-ヶーA-Za-z])ポイントは[、]",
+      "allow_phrases": [],
+      "question": "前置きを外して、主張の中身をそのまま主語と述語で書けますか。",
+      "hits": [
+        "重要なのは、資格の寿命を実行時間に合わせることです。"
+      ],
+      "oks": [
+        "資格の寿命は実行時間に合わせます。",
+        "エンドポイントは設定ファイルで指定します。"
+      ]
+    },
+    {
+      "id": "l2-closing-rephrase",
+      "title": "言い直しの締め・定型挨拶（「まとめると」「参考になれば幸いです」等）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "まとめると[、]|要するに[、]|結局のところ[、]|に(?:他|ほか)なりません|と言えるでしょう|いかがでしたでしょうか|参考になれば幸いです",
+      "allow_phrases": [],
+      "question": "直前の言い換えや定型の締めになっていませんか。省いても論旨が変わらないなら削れますか。",
+      "hits": [
+        "要するに、状態の分離が必要に他なりません。",
+        "この記事が参考になれば幸いです。"
+      ],
+      "oks": [
+        "状態を外部ストアへ逃がすと、実行環境をいつでも破棄できます。"
+      ]
+    },
+    {
+      "id": "l2-empty-emphasis",
+      "title": "中身を言わない強調・動詞（「不可欠」「深掘り」「紐解く」等）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "不可欠|核心的|根本的|多角的|包括的|総合的|非常に|極めて|深掘り|紐解(?:く|き|い)|落とし込(?:む|み|ん)",
+      "allow_phrases": [],
+      "question": "強調語を外すか、「何をどう分ける・設定する」という具体的な操作の動詞で書けますか。",
+      "hits": [
+        "認証の仕組みを深掘りして紐解いていきます。",
+        "ログの設計は非常に不可欠です。"
+      ],
+      "oks": [
+        "認証の仕組みをIDの紐付けとトークン検証の2段に分けて確認します。"
+      ]
+    },
+    {
+      "id": "l2-colloq-kiku",
+      "title": "減らす口語技術動詞（「効く」「効いてくる」）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "footnote"],
+      "pattern": "(?<![有実失発特薬逆即])効(?:く|き(?!目)|か|い|け)",
+      "allow_phrases": ["効き目"],
+      "question": "AI文体で嫌われやすい「効く」になっていませんか。「キャッシュから返る」「リクエストを遮断できる」「差が出る」など具体的な作用・変化で書けますか。",
+      "hits": [
+        "この工夫が地味に効きます。",
+        "ここで効いてくるのが課金の単位です。"
+      ],
+      "oks": [
+        "キャッシュの有効期限を5分に設定します。",
+        "トークンを失効させると次のリクエストから拒否されます。"
+      ]
+    },
+    {
+      "id": "l2-colloq-slang",
+      "title": "口頭議論の俗語・曖昧感覚語（「腹落ち」「肌感」「筋がいい」「刺さる」）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "footnote"],
+      "pattern": "腹落ち|肌感|手触り|筋が(?:い|良)|(?:心に|読者に|地味に|よく)刺さ(?:る|り|っ)",
+      "allow_phrases": [],
+      "question": "口頭議論の俗語や曖昧な感覚語になっていませんか。納得した理由や具体的な効果の中身を書けますか。",
+      "hits": [
+        "この設計は筋がいいと感じて腹落ちしました。"
+      ],
+      "oks": [
+        "この設計は状態が1箇所に集まるため復旧手順が単純になります。"
+      ]
+    },
+    {
+      "id": "l2-tech-term-scope",
+      "title": "技術・対象用法に絞る語（「粒度」「解像度」「言語化」）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "粒度|解像度|言語化",
+      "allow_phrases": ["課金粒度", "ポリシー粒度", "ロック粒度", "画像の解像度", "画面の解像度"],
+      "question": "計測・制御の単位や対象世界の行為（「要求を言語化する」等）としての用法ですか。「話の粒度」「理解の解像度」「本記事で言語化する」なら具体語へ直せますか。",
+      "hits": [
+        "まずは議論の解像度を上げて言語化していきます。"
+      ],
+      "oks": [
+        "課金粒度が100ミリ秒単位か1秒単位かで費用が変わります。"
+      ]
+    },
+    {
+      "id": "l2-okuu",
+      "title": "掲載・宣言の万能動詞「置く」（「軸をここに置きます」等）",
+      "layer": "layer2",
+      "detector": "okuu",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "footnote"],
+      "places": ["紙の本文", "本文", "巻末", "章末", "節末", "序章", "あとがき", "脚注", "この記事", "本稿", "本章", "本節"],
+      "allow_objects": ["資格", "境界", "プロキシ", "接続", "アラート", "印", "キー", "鍵", "ランタイム", "データ", "状態", "ファイル", "設定", "キャッシュ", "キュー"],
+      "flag_objects": ["道", "関所", "入口", "骨格", "原理", "主張", "問い", "定義", "前提", "原則", "宿題", "予測", "式", "設計値", "軸", "結論"],
+      "allow_phrases": [],
+      "question": "物理・論理配置ではなく宣言の「置く」になっていませんか。「軸は〜です」「載せる」「書く」「定めます」「仮定します」など中身の動詞で言えますか。",
+      "hits": [
+        "本章の軸をここに置きます。",
+        "詳細な説明は本節に置きます。",
+        "リクエスト数を毎秒10件と置きます。"
+      ],
+      "oks": [
+        "状態の保存先を実行環境の外に置きます。",
+        "詳細な比較表はデジタル付録に置きます。",
+        "古い設定を新しい設定へ置き換えます。"
+      ]
+    },
+    {
+      "id": "l2-kotei",
+      "title": "多義的な「固定」",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "footnote"],
+      "pattern": "固定",
+      "allow_phrases": ["固定費", "固定料金", "固定の予約料金", "固定長", "固定IP", "固定値"],
+      "question": "どの意味ですか。「バージョンを指定する」「あらかじめ決めた手順」「承認した内容を書き換えない」など指す意味に合う言い方へ開けますか。",
+      "hits": [
+        "判断の軸をここで固定します。"
+      ],
+      "oks": [
+        "固定費を持たずに従量課金だけで運用できます。"
+      ]
+    },
+    {
+      "id": "l2-isolated-iadj-desu",
+      "title": "「イ形容詞＋です。」の孤立短文（流れ診断）",
+      "layer": "layer2",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "(?:難し|易し|多|少な|高|低|大き|小さ|早|速|遅|良|悪|強|弱|長|短|近|遠|新し|古|安|軽|重|厳し|怖|面白|正し|詳し|激し|著し|等し|乏し|深|浅|広|狭|固|硬|危な|やす|にく|づら|よ)いです[。]",
+      "allow_phrases": [],
+      "question": "単文で前後から孤立していませんか。「〜は難しく、…」と因果をつなぐか変化の動詞で書けますか（意図した柔らかい勧め「〜するのも良いです。」等は残して構いません）。",
+      "hits": [
+        "分散環境での順序保証は難しいです。"
+      ],
+      "oks": [
+        "分散環境での順序保証は難しく、再送のたびに重複検査が要ります。"
+      ]
+    },
+    {
+      "id": "l2-pause-comma",
+      "title": "短い主題（「〜は、」）や目的語（「〜を、」）直後の不要読点",
+      "layer": "layer2",
+      "detector": "pause_comma",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "allow_topics": ["まずは", "つぎは", "次は", "では", "または", "あるいは", "たとえば", "例えば", "ひとつめは", "ふたつめは", "みっつめは", "よっつめは", "いつつめは", "1つ目は", "2つ目は", "一方", "結果として", "実際", "ただし", "とはいえ"],
+      "allow_phrases": [],
+      "question": "その読点を外しても係り受けを読み違えませんか。息継ぎだけの読点なら外して文の流れを滑らかにできますか。",
+      "hits": [
+        "原因は、設定ファイルの記述漏れでした。",
+        "設定ファイルを、リポジトリへ保存します。"
+      ],
+      "oks": [
+        "原因は設定ファイルの記述漏れでした。",
+        "設定ファイルをリポジトリへ保存します。",
+        "まずは、手元の開発環境でログ出力を確認します。"
+      ]
+    },
+    {
+      "id": "l2-bold-label-list",
+      "title": "太字ラベル付き箇条書き（`- **項目**: 説明`）",
+      "layer": "layer2",
+      "detector": "bold_label_list",
+      "profiles": ["book", "article", "announce"],
+      "targets": ["list"],
+      "allow_phrases": [],
+      "question": "読み物では太字ラベル＋コロンを避け、自然な文（「- 項目は、〜です。」）や段落の文章に開くか、比較なら表に、短い要項なら太字なしの「項目：値」にできませんか。",
+      "hits": [
+        "- **応答速度の低下**: ピーク時に3秒を超えました。",
+        "1. **計算の苦手さ** - 数値計算は外部ツールへ任せます。"
+      ],
+      "oks": [
+        "- 応答速度が低下し、ピーク時に3秒を超えました。",
+        "- **ワークロードIDの紐付け**は、その実行環境が誰を名乗れるかという設定です。",
+        "- 日時：2026年11月20日"
+      ]
+    },
+    {
+      "id": "l3-forbidden-ending",
+      "title": "定型結句（「〜でしょう」「〜が鍵となる」）",
+      "layer": "layer3",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "footnote", "heading"],
+      "pattern": "でしょう[。、！？!?]|が鍵とな(?:る|り|っ)|が鍵にな(?:る|り|っ)|がカギとな",
+      "allow_phrases": [],
+      "question": "定型結句を避け、事実の言い切りか、根拠のある推量（「可能性があります」「〜と見ています」）・具体的な役割で書けますか。",
+      "hits": [
+        "今後もこの構成が増えるでしょう。",
+        "権限の分離が鍵となります。"
+      ],
+      "oks": [
+        "今後もこの構成が増えると私は見ています。",
+        "権限を分離できるかどうかで被害範囲が決まります。"
+      ]
+    },
+    {
+      "id": "l3-hype-words",
+      "title": "宣伝調・根拠なき最上級・急かし言葉",
+      "layer": "layer3",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "heading"],
+      "pattern": "革新的|圧倒的|必見|爆売れ|神本|今すぐ(?:買|試|導入)|買わないと損|知らないと損",
+      "allow_phrases": [],
+      "question": "めもおきばの「盛らない・急かさない」声に合っていますか。体験した事実や具体的な変化で落ち着いて伝えられますか。",
+      "hits": [
+        "革新的な仕組みで圧倒的な速度を実現した必見の1冊です。"
+      ],
+      "oks": [
+        "自分で動かして確かめた仕組みと、つまずいた箇所を整理した1冊です。"
+      ]
+    },
+    {
+      "id": "l3-self-hissha",
+      "title": "書き手を指す「筆者」",
+      "layer": "layer3",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "footnote"],
+      "pattern": "筆者(?:は|が|も|の|にとって)",
+      "allow_phrases": [],
+      "question": "本人の直接語りは「私」（または主語省略）、外側のメタ文書は「著者」に統一します（外部文献の書き手を指す場合のみ残せます）。",
+      "hits": [
+        "筆者はこの設定を本番環境で試しました。"
+      ],
+      "oks": [
+        "私はこの設定を手元の検証環境で試しました。"
+      ]
+    },
+    {
+      "id": "l3-prose-anata",
+      "title": "地の文での二人称「あなた」",
+      "layer": "layer3",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose"],
+      "pattern": "あなた",
+      "allow_phrases": [],
+      "question": "通常の解説文に翻訳調の二人称が混ざっていませんか。解説では主語省略か役割名（開発者・利用者・運用者）にし、読者自身の設計・実践へ手渡す着地の要所に絞れているか確認してください。",
+      "hits": [
+        "あなたがAPIを呼び出すと、あなたのトークンが検証されます。"
+      ],
+      "oks": [
+        "利用者がAPIを呼び出すと、付与されたトークンが検証されます。"
+      ]
+    },
+    {
+      "id": "l3-lone-hako",
+      "title": "単独の「箱」比喩",
+      "layer": "layer3",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "(?<![一-龥ァ-ヶー])箱(?=[でがはをのにへと、。])",
+      "allow_phrases": ["ゴミ箱", "ごみ箱", "送信箱", "受信箱", "道具箱", "問いの箱"],
+      "question": "比喩の「箱」になっていませんか。サーバー、コンテナ、ステップ、モデルなど具体的な部品名で呼べますか。",
+      "hits": [
+        "かつては1台に収まったひとつの箱でした。"
+      ],
+      "oks": [
+        "かつては1台のサーバー上で動く単一のプロセスでした。",
+        "不要なファイルはゴミ箱へ移します。"
+      ]
+    },
+    {
+      "id": "notation-tsu-count",
+      "title": "「つ」で数える数の表記（5以下はかな・6以上は助数詞）",
+      "layer": "notation",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "heading", "table"],
+      "pattern": "[1-9１-９]つ(?![め目])|(?:一つ|二つ|三つ|四つ|五つ|六つ|七つ|八つ|九つ)(?![め目])",
+      "allow_phrases": [],
+      "question": "「つ」で数える数は、5まではひらがな（ひとつ〜いつつ）、6以上は対象に合う助数詞＋算用数字（6段階、7軸など）で書けますか（固有名・引用を除く）。",
+      "hits": [
+        "理由は3つあります。",
+        "七つの層に分けて確認します。"
+      ],
+      "oks": [
+        "理由はみっつあります。",
+        "7層に分けて確認します。"
+      ]
+    },
+    {
+      "id": "notation-order-me",
+      "title": "順番の表記（「ひとつめ」「3段め」等）",
+      "layer": "notation",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "heading", "table"],
+      "pattern": "[一二三四五六七八九0-9０-９]つ[目め]|(?:ひと|ふた|みっ|よっ|いつ)つ目|[一二三四五六七八九十]+(?:番|段|行|列|周|巡|世代)[目め]|[0-9０-９]+(?:番|段|行|列|周|巡|世代)目",
+      "allow_phrases": ["一丁目", "二丁目", "三丁目"],
+      "question": "順番は「ひとつめ」「ふたつめ」「3段め」「6番め」のように、5以下の「つ」はかな・助数詞付きは算用数字にし、順番の「め」をかなにそろえられますか。",
+      "hits": [
+        "1つ目の理由は待ち時間です。",
+        "三段目のプロキシで制限します。"
+      ],
+      "oks": [
+        "ひとつめの理由は待ち時間です。",
+        "3段めのプロキシで制限します。"
+      ]
+    },
+    {
+      "id": "notation-okurigana",
+      "title": "複合動詞由来の送りがな省略（「呼出し」「割当て」等）",
+      "layer": "notation",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "heading", "table", "footnote"],
+      "pattern": "(?<![ァ-ヶー])(?:呼出し|呼出(?![規約元先])|割当て|割当(?![数額先済])|取消し|書込み|書戻し|読取り専用|切替え)",
+      "allow_phrases": [],
+      "question": "送りがな本則に沿い、「呼び出し」「割り当て」「取り消し」「書き込み」「書き戻し」「読み取り専用」「切り替え」にそろえられますか。",
+      "hits": [
+        "APIの呼出し後に読取り専用でマウントします。"
+      ],
+      "oks": [
+        "APIの呼び出し後に読み取り専用でマウントします。"
+      ]
+    },
+    {
+      "id": "notation-memookiba-romaji",
+      "title": "サークル名のローマ字表記（`MEMOOKIBA`）",
+      "layer": "notation",
+      "detector": "regex",
+      "profiles": ["book", "article", "announce", "reference"],
+      "targets": ["prose", "list", "quote", "heading", "table"],
+      "pattern": "MEMOOKIBA|Memookiba",
+      "allow_phrases": [],
+      "question": "ブランドガイドに従い、文字で表すサークル名はひらがなの「めもおきば」に統一します。",
+      "hits": [
+        "サークル MEMOOKIBA の新刊案内です。"
+      ],
+      "oks": [
+        "サークル「めもおきば」の新刊案内です。"
+      ]
+    },
+    {
+      "id": "media-book-heading-colon",
+      "title": "見出しのコロン（技術書プロファイル）",
+      "layer": "media",
+      "detector": "regex",
+      "profiles": ["book"],
+      "targets": ["heading"],
+      "pattern": "[:：]",
+      "allow_phrases": [],
+      "question": "技術書プロファイルではコロン型の見出しを避け、「テーマ——言い換え」または名詞句の見出しにできますか。",
+      "hits": [
+        "## 2.1 コールドスタート：初回の待ち時間"
+      ],
+      "oks": [
+        "## 2.1 コールドスタート——初回の待ち時間を分解する"
+      ]
+    },
+    {
+      "id": "media-prose-dash",
+      "title": "地の文のダッシュ挿入",
+      "layer": "media",
+      "detector": "regex",
+      "profiles": ["book", "announce", "reference"],
+      "targets": ["prose", "list"],
+      "pattern": "——|──|—",
+      "allow_phrases": [],
+      "question": "地の文のダッシュを省き、接続助詞や括弧、または2文に分けて自然に書けますか。",
+      "hits": [
+        "実行環境はいつでも消えます——だからこそ状態を外部へ逃がします。"
+      ],
+      "oks": [
+        "実行環境はいつでも消えるため、状態を外部へ逃がします。",
+        "## 1.1 作り捨ての原理——実行環境はいつでも消える"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+# nekoruri-writing-style
+
+nekoruri（同人サークル「めもおきば」）の日本語執筆・表現調整・推敲のためのポータブル・エージェントスキルと決定論的補助CLIです。
+
+『AIエージェントが見つけたサーバーレス』初版〜第2版で構築した文体基準（v2.0）・表記統一規則・候補検出ツールと、めもおきばブランドガイドライン、「世界観」メモ、および公開ライティング規範の知見を統合し、特定の書籍リポジトリへ依存しない汎用構成にまとめました。技術書・技術同人誌、Zenn記事・技術ブログ、サークルWeb・イベント告知、README・実用ドキュメントで共通利用できます。
+
+## 判断の優先順位（3層＋媒体プロファイル）
+
+編集判断が衝突したときは、常に上位の層を優先します。
+
+1. **第1層（最優先）: 日本語の一般的なルールとして正しいこと**
+   係り受け・主述対応、英語慣用句の直訳比喩や無生物主語擬人化・換喩圧縮・連用形和語造語の排除、推敲前後での意味・事実・条件・確度の6点保全（捏造ゼロ）。
+2. **第2層: 想定読み手に対して読みやすいこと**
+   「使ってから、仕組みを知る」導入順と1段ずつの足場、話題テストによる進行実況・空句・段落末贅肉の除去、読点の重み付け、口語技術動詞（「効く」「深掘り」等）の具体動作化、定着技術語の尊重と通常説明での日常比喩の抑制。
+3. **第3層: 私（nekoruri / めもおきば）ならではの表現文体であること**
+   身近な技術からCSの知恵への入口をつくる骨格（具体→分解→輪郭と差異の二段読み→判断と証拠→短い着地）、勝負どころ3箇所への比喩・抽象化の集中、盛らない誠実なです・ます調と「私」の一人称、本人体験のAI創作禁止、汎用表記ベースライン。
+4. **媒体別プロファイル（`book` / `article` / `announce` / `reference`）**
+   見出し型、ダッシュ、括弧、太字ラベル付き箇条書き（読み物では原則使わず、`reference` プロファイルのみ許容）などを媒体に合わせて切り替え。
+
+## ディレクトリ構成
+
+```text
+nekoruri-writing-style/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                             # 単体テスト・ルール自己検証のCI
+├── LICENSE                                    # MIT License
+├── README.md
+├── skills.sh.json                             # npx skills 探索設定
+├── docs/
+│   └── adr/
+│       └── 0001-portable-writing-style-skill.md
+├── skills/
+│   └── nekoruri-writing-style/
+│       ├── SKILL.md                           # スキル本体（優先順位・鉄則・作業手順）
+│       ├── references/
+│       │   ├── layer1-correctness.md          # 第1層: 構文・翻訳調排除・換喩展開・6点意味保全
+│       │   ├── layer2-readability.md          # 第2層: 足場・話題テスト・読点の重み・段落末5型・用語
+│       │   ├── layer3-nekoruri-voice.md       # 第3層: 世界観の3つの問い・二段読み・勝負どころ3箇所・表記
+│       │   └── media-profiles.md              # 媒体別プロファイル（book / article / announce / reference）
+│       └── scripts/
+│           ├── style_tool.py                  # 非強制の候補・表記・前後差分検査CLI（Python 3.12+ 標準ライブラリ）
+│           └── rules.json                     # hit/ok セルフテスト例付きルール辞書（28ルール）
+└── tests/
+    └── test_writing_style_skill.py            # 単体・プロファイル切替・差分・独立コピー動作テスト
+```
+
+## スキルを導入する（`npx skills` 対応）
+
+```sh
+# GitHub から導入する例
+npx skills add nekoruri/nekoruri-writing-style \
+  --skill nekoruri-writing-style \
+  -a codex -a claude-code -a grok -a antigravity
+```
+
+実例コーパス（`twitter-writing-corpus` の `nekoruri-write-with-corpus`）とは疎結合になっています。DBがない環境でも本スキル単体で完結し、`NEKORURI_WRITING_CORPUS_DB` がある環境では過去原稿の文体見本も併用できます。
+
+## 補助CLI（`style_tool.py`）の使い方
+
+Python 3.12 以上の標準ライブラリのみで動作します。**合否判定や点数付けは行わず、読む場所と判断の問いを返します**（候補が何件あっても `check` / `diff` の終了コードは `0`）。
+
+```sh
+TOOL=skills/nekoruri-writing-style/scripts/style_tool.py
+
+# 1. 原稿の表現候補・判断の問い・汎用表記・構造密度を確認する
+#    --profile は book | article | announce | reference（既定: article）
+python3 "$TOOL" check draft.md --profile article
+
+# 2. 推敲前後の原稿を比較し、新出の数値・英字語（捏造検知）、意味標識の増減、新出候補を確認する
+python3 "$TOOL" diff before.md after.md --profile book
+
+# 3. 個人ルールを hit/ok 検証付きで ~/.config/nekoruri-writing-style/user_rules.json へ追加する
+python3 "$TOOL" add-rule \
+  --id user-funi-ochiru \
+  --title '気取った言い回し「腑に落ちる」' \
+  --layer layer2 \
+  --pattern '腑に落ち' \
+  --question '「納得した」「理由が分かった」で書けますか。' \
+  --hit 'ようやく理由が腑に落ちました。' \
+  --ok 'ようやく理由が分かりました。'
+
+# 4. 同梱ルールおよび個人ルールの hit/ok 自己検証を実行する
+python3 "$TOOL" self-test
+```
+
+## テストを実行する
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+## 参考・謝辞（References / Acknowledgements）
+
+本スキルの設計および観点の整理にあたり、自身の書籍執筆で培った基準に加え、以下の公開スキル・記事から多くの着想を得ました。コード・ルール辞書・本文はいずれも独自に実装・記述していますが、公開してくださった各著者に感謝します。
+
+- k16shikano — [japanese-tech-writing](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d) / [cognitive-rhythm-writing](https://gist.github.com/k16shikano/eb2929f13ed19c97188393d297be8432)
+- coji — [natural-japanese](https://github.com/coji/natural-japanese)
+- AnIT012 — [nihongo](https://github.com/AnIT012/nihongo)
+- nanaism — [yomiyasu](https://github.com/nanaism/yomiyasu)
+- minorun365 — [unslop-ai-text](https://github.com/minorun365/unslop-ai-text)
+
+## 関連文書
+
+- [ADR 0001: 書籍執筆で確立した文体基準を3層優先順位と媒体別プロファイルを持つポータブル表現調整スキルへ切り出す](docs/adr/0001-portable-writing-style-skill.md)
+
+## ライセンス
+
+[MIT License](LICENSE)
