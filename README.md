@@ -129,7 +129,7 @@ git tag -a "$tag" -m "Release $tag" HEAD
 git push origin "refs/tags/$tag"
 ```
 
-[Releaseワークフロー](https://github.com/nekoruri/nekoruri-writing-style/actions/workflows/release.yml)はCIを再実行し、タグの対象が `main` の履歴に含まれることを確認します。ZIPを一時ディレクトリに展開してCLIの自己検証に成功すると、更新履歴の該当箇所を本文にしてZIP付きのGitHub Releaseを公開します。
+[Releaseワークフロー](https://github.com/nekoruri/nekoruri-writing-style/actions/workflows/release.yml)は、新しいタグをpushしたときに起動します。タグ名の形式と、対象コミットが `main` の履歴に含まれることを確認してから、CIを再実行します。読み取り専用のジョブでZIPを生成し、展開したCLIを検証します。公開ジョブではタグの参照先を再確認し、検証済みのZIPと更新履歴の該当箇所を使ってGitHub Releaseを公開します。
 
 一時的な障害で公開前に止まった場合は、同じワークフローを再実行します。内容を修正するときは公開済みのタグを付け替えず、新しい版を作成してください。
 
