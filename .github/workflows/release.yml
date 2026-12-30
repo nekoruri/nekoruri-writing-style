@@ -62,14 +62,14 @@ jobs:
 
       - name: Pass only the ZIP and notes to the release job
         id: upload
-        uses: actions/upload-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ github.run_attempt }}
           path: |
             dist/nekoruri-writing-style-${{ github.ref_name }}.zip
             dist/release-notes.md
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   publish:
     needs: [validate, package]
@@ -86,21 +86,148 @@ jobs:
         run: '[[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]'
 
       - name: Download the artifact from this run
-        uses: actions/download-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.package.outputs.artifact_id }}
           merge-multiple: true
           digest-mismatch: error
           path: dist
 
-      - name: Confirm the tag has not moved and publish
+      - name: Publish or resume this run's immutable release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_OID: ${{ needs.validate.outputs.tag_oid }}
+        shell: python3 -I {0}
         run: |
-          test -n "$TAG_OID"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)" = "$TAG_OID"
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "$GITHUB_REF_NAME" \
-            --notes-file dist/release-notes.md \
-            "dist/nekoruri-writing-style-$GITHUB_REF_NAME.zip"
+          import hashlib
+          import http.client
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          def require(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          tag = os.environ['GITHUB_REF_NAME']
+          require(re.fullmatch(r'v(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}', tag), 'Invalid tag.')
+          oid = os.environ['TAG_OID']
+          draft_title = f"{tag} (Actions run {os.environ['GITHUB_RUN_ID']})"
+          notes = Path('dist/release-notes.md').read_text(encoding='utf-8').rstrip()
+          filename = f'nekoruri-writing-style-{tag}.zip'
+          data = (Path('dist') / filename).read_bytes()
+          require(notes and data, 'Missing release notes or ZIP.')
+          digest = 'sha256:' + hashlib.sha256(data).hexdigest()
+
+          # Only these operations may carry the token. No URLs or request bodies from API responses.
+          routes = {
+              'tag': ('GET', f'git/ref/tags/{tag}', None),
+              'list': ('GET', 'releases?per_page=100&page={}', None),
+              'read': ('GET', 'releases/{}', None),
+              'create': ('POST', 'releases', {
+                  'tag_name': tag, 'name': draft_title, 'body': notes, 'draft': True,
+                  'target_commitish': os.environ['GITHUB_SHA'],
+              }),
+              'upload': ('POST', 'releases/{}/assets?name=' + filename, data),
+              'publish': ('PATCH', 'releases/{}', {'name': tag, 'draft': False}),
+          }
+
+          def api(operation, number=None):
+              require(operation in routes, 'Unsupported operation.')
+              method, path, body = routes[operation]
+              if '{}' in path:
+                  require(type(number) is int and number > 0, 'Invalid release ID or page.')
+                  path = path.format(number)
+              upload = operation == 'upload'
+              headers = {
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'User-Agent': 'nekoruri-writing-style-release',
+                  'X-GitHub-Api-Version': '2026-03-10',
+                  'Content-Type': 'application/zip' if upload else 'application/json',
+              }
+              if body is not None and not upload:
+                  body = json.dumps(body).encode()
+              host = 'uploads.github.com' if upload else 'api.github.com'
+              client = http.client.HTTPSConnection(host, timeout=30)
+              try:
+                  client.request(method, f'/repos/{repo}/{path}', body, headers)
+                  response = client.getresponse()
+                  require(200 <= response.status < 300,
+                          f'{method} {path} failed (HTTP {response.status}). Check Releases before retrying.')
+                  return json.load(response)
+              finally:
+                  client.close()
+
+          def check_tag():
+              require(oid and api('tag')['object']['sha'] == oid,
+                      'Tag changed since validation.')
+
+          def find_release():
+              # Lookup by tag alone misses drafts. Only a successful list can establish absence.
+              matches = []
+              page = 1
+              while True:
+                  batch = api('list', page)
+                  require(isinstance(batch, list), 'Unexpected release list response.')
+                  matches.extend(r for r in batch if r['tag_name'] == tag or r['name'] == draft_title)
+                  if len(batch) < 100:
+                      break
+                  page += 1
+              require(len(matches) <= 1, 'Multiple matching releases. Review them manually.')
+              if matches:
+                  return matches[0]['id']
+              check_tag()
+              return api('create')['id']
+
+          def matches_notes(release):
+              return (release['body'] or '').replace('\r\n', '\n').rstrip() == notes
+
+          def inspect_release(release_id):
+              release = api('read', release_id)
+              require(release['id'] == release_id, 'Release ID mismatch.')
+              require(release['tag_name'] == tag, 'Release tag mismatch.')
+              if release['draft']:
+                  require(release['author']['login'] == 'github-actions[bot]'
+                          and release['name'] == draft_title and not release['prerelease']
+                          and matches_notes(release),
+                          'Draft is unrelated or edited. Review it manually.')
+              assets = release['assets']
+              require(len(assets) <= 1 and (not assets or assets[0]['name'] == filename),
+                      'Unexpected release assets. Review them manually.')
+              asset = assets[0] if assets else None
+              if not release['draft']:
+                  require(release['immutable'], 'Published release is not immutable.')
+                  require(asset, 'Published release is missing its ZIP.')
+              if not asset:
+                  return 'empty', None
+              require(asset['state'] != 'starter',
+                      'Incomplete upload (starter). Review the asset manually before retrying.')
+              require(asset['state'] == 'uploaded' and asset['size'] == len(data)
+                      and asset.get('digest') == digest, 'ZIP mismatch. Refusing to overwrite.')
+              if not release['draft']:
+                  return 'published', None
+              return 'ready', (release['target_commitish'], release.get('updated_at'),
+                               asset['id'], asset['updated_at'])
+
+          check_tag()
+          release_id = find_release()
+          state, snapshot = inspect_release(release_id)
+          if state == 'empty':
+              check_tag()
+              api('upload', release_id)
+              state, snapshot = inspect_release(release_id)
+          if state == 'ready':
+              check_tag()
+              # GET and PATCH are not atomic. Recheck the draft last, then verify the response.
+              require(inspect_release(release_id) == ('ready', snapshot),
+                      'Draft changed before publication. Review it manually.')
+              result = api('publish', release_id)
+              require(result['id'] == release_id and result['tag_name'] == tag and not result['draft']
+                      and result['name'] == tag and not result['prerelease'] and matches_notes(result),
+                      'Unexpected publication result. Check the published release immediately.')
+              state, _ = inspect_release(release_id)
+          require(state == 'published', 'Incomplete release. Check the draft before retrying.')
+          check_tag()
+          print(f'Verified immutable release {tag}: {filename} {digest}')

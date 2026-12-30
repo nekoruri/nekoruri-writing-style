@@ -47,6 +47,7 @@ nekoruri-writing-style/
 │           ├── style_tool.py                  # 非強制の候補・表記・前後差分検査CLI（Python 3.12+ 標準ライブラリ）
 │           └── rules.json                     # hit/ok セルフテスト例付きルール辞書（28ルール）
 └── tests/
+    ├── test_publish.py                        # 公開処理の中断・再実行・競合のテスト
     ├── test_release.py                        # ZIPの内容と展開後の動作、更新履歴の検証
     └── test_writing_style_skill.py            # 単体・プロファイル切替・差分・独立コピー動作テスト
 ```
@@ -108,6 +109,8 @@ python3 -m unittest discover -s tests -v
 python3 skills/nekoruri-writing-style/scripts/style_tool.py self-test
 ```
 
+PRのCIでは、配布用の `actions/upload-artifact` と `actions/download-artifact` の固定SHAも確認します。更新時は `release.yml` の `uses:` に、各Actionの公式タグが指すコミットの完全なSHAと、対応する版のコメント（`# vX.Y.Z`）をセットで記載してください。
+
 ## リリース手順
 
 1. [バージョンの決め方](docs/adr/0002-release-versioning.md)に従い、[更新履歴](CHANGELOG.md)の先頭に `## vX.Y.Z` という見出しとリリース本文を追加します。見出しにはタグ名だけを書きます。
@@ -131,7 +134,20 @@ git push origin "refs/tags/$tag"
 
 [Releaseワークフロー](https://github.com/nekoruri/nekoruri-writing-style/actions/workflows/release.yml)は、新しいタグをpushしたときに起動します。タグ名の形式と、対象コミットが `main` の履歴に含まれることを確認してから、CIを再実行します。読み取り専用のジョブでZIPを生成し、展開したCLIを検証します。公開ジョブではタグの参照先を再確認し、検証済みのZIPと更新履歴の該当箇所を使ってGitHub Releaseを公開します。
 
-一時的な障害で公開前に止まった場合は、同じワークフローを再実行します。内容を修正するときは公開済みのタグを付け替えず、新しい版を作成してください。
+### 公開処理を再実行する
+
+通信エラーなどで止まった場合は、GitHub Actionsで元の実行を開き、**Re-run failed jobs** を選びます。元の成果物が取得できない場合は **Re-run all jobs** でZIPから作り直します。タグを再度pushする必要はありません。
+
+| GitHub Releasesの状態 | 再実行時の動作 |
+| --- | --- |
+| 対象の版がない | Draftを作成し、ZIPを添付して公開します。 |
+| 同じ実行で作成したDraftがある | ZIPがなければ添付し、検証済みのZIPがあればそのまま公開します。 |
+| 公開済み | Immutableで、ZIPの名前、サイズ、SHA-256が一致すれば、書き込みをせずに成功します。公開後に編集したタイトルや本文も残ります。 |
+| 別のDraft、想定外の添付ファイル、ZIPの不一致などがある | 自動処理を止めます。タグ、Draftの作成者と内容、添付ファイルを確認してください。 |
+
+ZIPのアップロードが中断され、添付の状態が `starter` のまま残ると、ワークフローは添付を削除せずに停止します。アップロード中の処理がないことを確認し、該当するDraftに残った未完了の添付だけを手動で取り除いてから再実行してください。公開済みの配布物を修正する場合は、新しい版を作成します。
+
+公開処理中は、ほかのジョブや手元から同じDraftを編集しないでください。最終確認と公開は別々のAPI呼び出しです。公開結果の検証に失敗したときは、すでに公開された可能性があるため、先にGitHub Releasesを確認します。
 
 ## 参考・謝辞（References / Acknowledgements）
 

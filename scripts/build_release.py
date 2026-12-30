@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'nekoruri-writing-style'
@@ -36,10 +36,15 @@ def release_notes(tag: str, changelog: str) -> str:
 
 def build_zip(output: Path) -> None:
     # 配布対象を明示し、キャッシュや手元の個人ルールを混入させない。
-    with ZipFile(output, 'w', compression=ZIP_DEFLATED) as archive:
-        archive.write(ROOT / 'LICENSE', f'{NAME}/LICENSE')
-        for path in FILES:
-            archive.write(SKILL / path, f'{NAME}/{path}')
+    # 再実行時も同じバイト列にする。ZipInfo の既定時刻と無圧縮形式を使い、
+    # チェックアウト時刻、umask、圧縮ライブラリの違いを持ち込まない。
+    with ZipFile(output, 'w') as archive:
+        for path in ('LICENSE', *FILES):
+            source = ROOT / path if path == 'LICENSE' else SKILL / path
+            entry = ZipInfo(f'{NAME}/{path}')
+            entry.create_system = 3  # Unix
+            entry.external_attr = (0o100755 if path == 'scripts/style_tool.py' else 0o100644) << 16
+            archive.writestr(entry, source.read_bytes())
 
     with tempfile.TemporaryDirectory() as tmp:
         with ZipFile(output) as archive:
