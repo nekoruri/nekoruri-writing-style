@@ -47,6 +47,7 @@ nekoruri-writing-style/
 │           ├── style_tool.py                  # 非強制の候補・表記・前後差分検査CLI（Python 3.12+ 標準ライブラリ）
 │           └── rules.json                     # hit/ok セルフテスト例付きルール辞書（28ルール）
 └── tests/
+    ├── test_publish.py                        # 公開処理の中断・再実行・競合のテスト
     ├── test_release.py                        # ZIPの内容と展開後の動作、更新履歴の検証
     └── test_writing_style_skill.py            # 単体・プロファイル切替・差分・独立コピー動作テスト
 ```
@@ -131,7 +132,18 @@ git push origin "refs/tags/$tag"
 
 [Releaseワークフロー](https://github.com/nekoruri/nekoruri-writing-style/actions/workflows/release.yml)は、新しいタグをpushしたときに起動します。タグ名の形式と、対象コミットが `main` の履歴に含まれることを確認してから、CIを再実行します。読み取り専用のジョブでZIPを生成し、展開したCLIを検証します。公開ジョブではタグの参照先を再確認し、検証済みのZIPと更新履歴の該当箇所を使ってGitHub Releaseを公開します。
 
-一時的な障害で公開前に止まった場合は、同じワークフローを再実行します。内容を修正するときは公開済みのタグを付け替えず、新しい版を作成してください。
+### 公開処理を再実行する
+
+通信エラーなどで止まった場合は、GitHub Actionsで元の実行を開き、**Re-run failed jobs** を選びます。元の成果物が取得できない場合は **Re-run all jobs** でZIPから作り直します。タグを再度pushする必要はありません。
+
+| GitHub Releasesの状態 | 再実行時の動作 |
+| --- | --- |
+| 対象の版がない | Draftを作成し、ZIPを添付して公開します。 |
+| 同じ実行で作成したDraftがある | ZIPがなければ添付し、検証済みのZIPがあればそのまま公開します。 |
+| 公開済み | Immutableで、ZIPの名前、サイズ、SHA-256が一致すれば、書き込みをせずに成功します。公開後に編集したタイトルや本文も残ります。 |
+| 別のDraft、想定外の添付ファイル、ZIPの不一致などがある | 自動処理を止めます。タグ、Draftの作成者と内容、添付ファイルを確認してください。 |
+
+アップロード失敗で残った空のファイルは、同じ実行のDraftにある、公開用ボットが作成した同名の0バイトの `starter` に限って削除し、再送します。公開済みの配布物を修正する場合は、新しい版を作成してください。
 
 ## 参考・謝辞（References / Acknowledgements）
 

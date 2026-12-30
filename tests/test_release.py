@@ -1,6 +1,9 @@
+import os
 from pathlib import Path
+from shutil import copytree
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from scripts.build_release import NAME, ROOT, SKILL, build_zip, release_notes
@@ -19,6 +22,19 @@ class ReleaseTest(unittest.TestCase):
                 self.assertCountEqual(archive.namelist(), [f'{NAME}/{p}' for p in expected])
                 for name, source in expected.items():
                     self.assertEqual(archive.read(f'{NAME}/{name}'), source.read_bytes())
+
+    def test_zip_is_reproducible_after_another_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = Path(tmp) / 'a.zip', Path(tmp) / 'b.zip'
+            build_zip(first)
+            other = copytree(SKILL, Path(tmp) / NAME)
+            for path in other.rglob('*'):
+                if path.is_file():
+                    os.utime(path, (1700000000, 1700000000))
+                    path.chmod(0o600)
+            with patch('scripts.build_release.SKILL', other):
+                build_zip(second)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
 
     def test_notes_include_only_the_matching_section(self) -> None:
         text = '# 更新履歴\n## 未公開\nA\n## v0.1.0\nB\n### 詳細\nC\n## v0.0.1\nD'
