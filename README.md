@@ -109,6 +109,8 @@ python3 -m unittest discover -s tests -v
 python3 skills/nekoruri-writing-style/scripts/style_tool.py self-test
 ```
 
+PRのCIでは、配布用の `actions/upload-artifact` と `actions/download-artifact` の固定SHAも確認します。更新時は `release.yml` の `uses:` に、各Actionの公式タグが指すコミットの完全なSHAと、対応する版のコメント（`# vX.Y.Z`）をセットで記載してください。
+
 ## リリース手順
 
 1. [バージョンの決め方](docs/adr/0002-release-versioning.md)に従い、[更新履歴](CHANGELOG.md)の先頭に `## vX.Y.Z` という見出しとリリース本文を追加します。見出しにはタグ名だけを書きます。
@@ -143,7 +145,9 @@ git push origin "refs/tags/$tag"
 | 公開済み | Immutableで、ZIPの名前、サイズ、SHA-256が一致すれば、書き込みをせずに成功します。公開後に編集したタイトルや本文も残ります。 |
 | 別のDraft、想定外の添付ファイル、ZIPの不一致などがある | 自動処理を止めます。タグ、Draftの作成者と内容、添付ファイルを確認してください。 |
 
-アップロード失敗で残った空のファイルは、同じ実行のDraftにある、公開用ボットが作成した同名の0バイトの `starter` に限って削除し、再送します。公開済みの配布物を修正する場合は、新しい版を作成してください。
+ZIPのアップロードが中断され、添付の状態が `starter` のまま残ると、ワークフローは添付を削除せずに停止します。アップロード中の処理がないことを確認し、該当するDraftに残った未完了の添付だけを手動で取り除いてから再実行してください。公開済みの配布物を修正する場合は、新しい版を作成します。
+
+公開処理中は、ほかのジョブや手元から同じDraftを編集しないでください。最終確認と公開は別々のAPI呼び出しです。公開結果の検証に失敗したときは、すでに公開された可能性があるため、先にGitHub Releasesを確認します。
 
 ## 参考・謝辞（References / Acknowledgements）
 

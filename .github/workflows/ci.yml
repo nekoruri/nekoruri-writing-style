@@ -30,6 +30,32 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check release artifact action pins against their upstream tags
+        if: github.event_name == 'pull_request'
+        shell: python3 -I {0}
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          from pathlib import Path
+          import re
+          import subprocess
+
+          workflow = Path('.github/workflows/release.yml').read_text(encoding='utf-8')
+          for repo in ('actions/upload-artifact', 'actions/download-artifact'):
+              pins = re.findall(r'^[ \t]*(?:- )?uses: +' + re.escape(repo) + r'@(.+)$', workflow, re.M)
+              match = len(pins) == 1 and re.fullmatch(r'([0-9a-f]{40}) +# +(v[0-9]+\.[0-9]+\.[0-9]+)', pins[0])
+              if not match:
+                  raise SystemExit(f'Expected one {repo}@<full SHA> # vX.Y.Z pin')
+              sha, version = match.groups()
+              ref = f'refs/tags/{version}'
+              output = subprocess.check_output(
+                  ['git', 'ls-remote', '--exit-code', f'https://github.com/{repo}.git', ref, ref + '^{}'],
+                  text=True, timeout=30)
+              refs = {name: oid for oid, name in (line.split() for line in output.splitlines())}
+              if sha != refs.get(ref + '^{}', refs[ref]):
+                  raise SystemExit(f'{repo}@{sha} does not match {version}')
+              print(f'Verified {repo} {version} at {sha}')
+
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
