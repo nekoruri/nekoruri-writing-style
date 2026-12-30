@@ -86,8 +86,11 @@ python3 "$TOOL" self-test
 
 ## テストを実行する
 
+CIと同じ単体テストとルールの自己検証を手元で行うには、リポジトリのルートで次のコマンドを実行します。
+
 ```sh
 python3 -m unittest discover -s tests -v
+python3 skills/nekoruri-writing-style/scripts/style_tool.py self-test
 ```
 
 ## 参考・謝辞（References / Acknowledgements）
