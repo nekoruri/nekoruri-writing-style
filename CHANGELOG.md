@@ -16,15 +16,16 @@
 - 第3層（nekoruri／めもおきばならではの表現文体）
   - 「AではなくB」を両者の境界や輪郭の説明に必要な場合へ絞る基準
   - 文脈から外れた唐突な否定と、挙動の誤認を防ぐ否定の切り分け
+  - 記事や謝辞で言及する人名・ハンドルネームに「さん」を付ける表記基準
 - 推敲手順（`SKILL.md`）
   - 段落構成の組み替えを個々の語句調整より先に行う手順
   - 通読時にAI常套句の除去よりも原文のニュアンス維持を優先する方針
 
 今回の観点整理にあたり、以下の公開記事・スキルを参考にしました（本文・例文はいずれも独自に記述しています）。
 
-- piijey: [「AIくささ」の指摘まとめ 2026年版](https://qiita.com/piijey/items/5e60a15028b305d2f285)
-- Ryuking1228: [anti-ai-writing-ja](https://github.com/Ryuking1228/anti-ai-writing-ja)
-- Atsushi Nakamura (nuits_jp): [生成AIの言う「正本」は、だいたい「しょうほん」](https://zenn.dev/nuits_jp/articles/2026-09-14-shohon-or-seihon) / [なぜ正本という表現は好ましくないか](https://zenn.dev/nuits_jp/articles/2026-12-24-why-avoid-shohon)
+- piijeyさん: [「AIくささ」の指摘まとめ 2026年版](https://qiita.com/piijey/items/5e60a15028b305d2f285)
+- Ryuking1228さん: [anti-ai-writing-ja](https://github.com/Ryuking1228/anti-ai-writing-ja)
+- Atsushi Nakamura (nuits_jp)さん: [生成AIの言う「正本」は、だいたい「しょうほん」](https://zenn.dev/nuits_jp/articles/2026-09-14-shohon-or-seihon) / [なぜ正本という表現は好ましくないか](https://zenn.dev/nuits_jp/articles/2026-12-24-why-avoid-shohon)
 
 `npx skills` でこの版を指定して導入できます。
 

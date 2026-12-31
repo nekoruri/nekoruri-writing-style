@@ -154,14 +154,14 @@ ZIPのアップロードが中断され、添付の状態が `starter` のまま
 
 本スキルの設計および観点の整理にあたり、自身の書籍執筆で培った基準に加え、以下の公開スキル・記事から多くの着想を得ました。コード・ルール辞書・本文はいずれも独自に実装・記述していますが、公開してくださった各著者に感謝します。
 
-- k16shikano — [japanese-tech-writing](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d) / [cognitive-rhythm-writing](https://gist.github.com/k16shikano/eb2929f13ed19c97188393d297be8432)
-- coji — [natural-japanese](https://github.com/coji/natural-japanese)
-- AnIT012 — [nihongo](https://github.com/AnIT012/nihongo)
-- nanaism — [yomiyasu](https://github.com/nanaism/yomiyasu)
-- minorun365 — [unslop-ai-text](https://github.com/minorun365/unslop-ai-text)
-- piijey — [「AIくささ」の指摘まとめ 2026年版](https://qiita.com/piijey/items/5e60a15028b305d2f285)
-- Ryuking1228 — [anti-ai-writing-ja](https://github.com/Ryuking1228/anti-ai-writing-ja)
-- Atsushi Nakamura (nuits_jp) — [生成AIの言う「正本」は、だいたい「しょうほん」](https://zenn.dev/nuits_jp/articles/2026-09-14-shohon-or-seihon) / [なぜ正本という表現は好ましくないか](https://zenn.dev/nuits_jp/articles/2026-12-24-why-avoid-shohon)
+- k16shikanoさん — [japanese-tech-writing](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d) / [cognitive-rhythm-writing](https://gist.github.com/k16shikano/eb2929f13ed19c97188393d297be8432)
+- cojiさん — [natural-japanese](https://github.com/coji/natural-japanese)
+- AnIT012さん — [nihongo](https://github.com/AnIT012/nihongo)
+- nanaismさん — [yomiyasu](https://github.com/nanaism/yomiyasu)
+- minorun365さん — [unslop-ai-text](https://github.com/minorun365/unslop-ai-text)
+- piijeyさん — [「AIくささ」の指摘まとめ 2026年版](https://qiita.com/piijey/items/5e60a15028b305d2f285)
+- Ryuking1228さん — [anti-ai-writing-ja](https://github.com/Ryuking1228/anti-ai-writing-ja)
+- Atsushi Nakamura (nuits_jp)さん — [生成AIの言う「正本」は、だいたい「しょうほん」](https://zenn.dev/nuits_jp/articles/2026-09-14-shohon-or-seihon) / [なぜ正本という表現は好ましくないか](https://zenn.dev/nuits_jp/articles/2026-12-24-why-avoid-shohon)
 
 ## 関連文書
 
