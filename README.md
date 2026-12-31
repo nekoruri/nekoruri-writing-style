@@ -9,7 +9,7 @@ nekoruri（同人サークル「めもおきば」）の日本語執筆・表現
 編集判断が衝突したときは、常に上位の層を優先します。
 
 1. **第1層（最優先）: 日本語の一般的なルールとして正しいこと**
-   係り受け・主述対応、英語慣用句の直訳比喩や無生物主語擬人化・換喩圧縮・連用形和語造語の排除、推敲前後での意味・事実・条件・確度の6点保全（捏造ゼロ）。
+   係り受け・主述対応・ガーデンパス文の抑止、英語慣用句の直訳比喩や無生物主語擬人化・換喩圧縮と冗長な節・連用形和語造語の整理、推敲前後での意味・事実・条件・確度の6点保全（捏造ゼロ）と因果の機構・帰結の明示。
 2. **第2層: 想定読み手に対して読みやすいこと**
    「使ってから、仕組みを知る」導入順と1段ずつの足場、話題テストによる進行実況・空句・段落末贅肉の除去、読点の重み付け、口語技術動詞（「効く」「深掘り」等）の具体動作化、定着技術語の尊重と通常説明での日常比喩の抑制。
 3. **第3層: 私（nekoruri / めもおきば）ならではの表現文体であること**
@@ -25,6 +25,7 @@ nekoruri-writing-style/
 │   └── workflows/
 │       ├── ci.yml                             # 単体テスト・ルール自己検証のCI
 │       └── release.yml                        # タグのpushでGitHub Releaseを公開
+├── AGENTS.md                                  # リポジトリ編集時のエージェント規約
 ├── CHANGELOG.md                               # 版ごとの更新履歴
 ├── LICENSE                                    # MIT License
 ├── README.md
@@ -158,6 +159,9 @@ ZIPのアップロードが中断され、添付の状態が `starter` のまま
 - AnIT012 — [nihongo](https://github.com/AnIT012/nihongo)
 - nanaism — [yomiyasu](https://github.com/nanaism/yomiyasu)
 - minorun365 — [unslop-ai-text](https://github.com/minorun365/unslop-ai-text)
+- piijey — [「AIくささ」の指摘まとめ 2026年版](https://qiita.com/piijey/items/5e60a15028b305d2f285)
+- Ryuking1228 — [anti-ai-writing-ja](https://github.com/Ryuking1228/anti-ai-writing-ja)
+- Atsushi Nakamura (nuits_jp) — [生成AIの言う「正本」は、だいたい「しょうほん」](https://zenn.dev/nuits_jp/articles/2026-09-14-shohon-or-seihon) / [なぜ正本という表現は好ましくないか](https://zenn.dev/nuits_jp/articles/2026-12-24-why-avoid-shohon)
 
 ## 関連文書
 
